@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AcadCore Enterprise — Student Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-mark">AC</div>
+        <div>
+          <div class="brand-name">AcadCore</div>
+          <div class="brand-sub">Enterprise SMS</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu" id="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard" type="button">
+          <span class="nav-icon">◈</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="students" type="button">
+          <span class="nav-icon">🎓</span>
+          <span>Students</span>
+        </button>
+        <button class="nav-item" data-view="courses" type="button">
+          <span class="nav-icon">📚</span>
+          <span>Courses</span>
+        </button>
+        <button class="nav-item" data-view="departments" type="button">
+          <span class="nav-icon">🏛</span>
+          <span>Departments</span>
+        </button>
+        <button class="nav-item" data-view="enrollments" type="button">
+          <span class="nav-icon">📝</span>
+          <span>Enrollments</span>
+        </button>
+        <button class="nav-item" data-view="audit" type="button">
+          <span class="nav-icon">🛡</span>
+          <span>Audit Trail</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="db-status" id="db-status-pill">
+          <span class="status-dot"></span>
+          <span id="db-status-text">Checking API...</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div>
+          <h1 class="page-title" id="page-title">Academic Overview</h1>
+          <p class="page-subtitle" id="page-subtitle">Real-time institutional metrics, relational integrity, and academic records</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary" id="refresh-btn" type="button">↻ Refresh</button>
+          <button class="btn btn-primary" id="primary-create-btn" type="button">+ New Student</button>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <!-- Global Alert Banner (shown if DB is uninitialized/unreachable) -->
+        <div class="alert-banner hidden" id="global-alert" role="alert"></div>
+
+        <!-- VIEW: DASHBOARD -->
+        <section class="view-section active" id="view-dashboard">
+          <div class="kpi-grid" id="dashboard-kpis"></div>
+
+          <div class="dashboard-grid">
+            <article class="card">
+              <div class="card-header">
+                <h2>Department Distribution &amp; GPA</h2>
+                <span class="badge badge-neutral">Live SQL Aggregation</span>
+              </div>
+              <div id="dashboard-dept-breakdown" class="breakdown-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Student Status Breakdown</h2>
+                <span class="badge badge-neutral">By Standing</span>
+              </div>
+              <div id="dashboard-status-breakdown" class="status-grid"></div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Recent Audit Activity</h2>
+              <button class="btn btn-ghost btn-sm" id="view-all-audit-btn" type="button">View Full Trail →</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Entity</th>
+                    <th>Action</th>
+                    <th>Summary</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-audit-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- VIEW: STUDENTS -->
+        <section class="view-section" id="view-students">
+          <article class="card">
+            <div class="toolbar">
+              <div class="search-box">
+                <input type="search" id="students-search" placeholder="Search by ID, name, email, phone, or department..." />
+              </div>
+              <div class="filter-group">
+                <select id="students-filter-dept" aria-label="Filter by Department">
+                  <option value="">All Departments</option>
+                </select>
+                <select id="students-filter-status" aria-label="Filter by Status">
+                  <option value="">All Statuses</option>
+                  <option value="Active">Active</option>
+                  <option value="On Leave">On Leave</option>
+                  <option value="Graduated">Graduated</option>
+                  <option value="Suspended">Suspended</option>
+                </select>
+                <input type="number" id="students-filter-year" placeholder="Year (e.g. 2024)" min="1990" max="2100" class="input-sm" aria-label="Filter by Enrollment Year" />
+                <input type="number" id="students-filter-min-gpa" placeholder="Min GPA" min="0" max="4" step="0.1" class="input-xs" aria-label="Minimum GPA" />
+                <input type="number" id="students-filter-max-gpa" placeholder="Max GPA" min="0" max="4" step="0.1" class="input-xs" aria-label="Maximum GPA" />
+                <button class="btn btn-ghost btn-sm" id="students-reset-filters" type="button">Reset</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table" id="students-table">
+                <thead>
+                  <tr>
+                    <th class="sortable" data-sort="student_number">Student ID</th>
+                    <th class="sortable" data-sort="last_name">Full Name</th>
+                    <th class="sortable" data-sort="email">Email</th>
+                    <th class="sortable" data-sort="department_name">Department</th>
+                    <th class="sortable" data-sort="enrollment_year">Year</th>
+                    <th class="sortable" data-sort="gpa">GPA</th>
+                    <th class="sortable" data-sort="status">Status</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="students-tbody"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="students-pagination"></div>
+          </article>
+        </section>
+
+        <!-- VIEW: COURSES -->
+        <section class="view-section" id="view-courses">
+          <article class="card">
+            <div class="toolbar">
+              <div class="search-box">
+                <input type="search" id="courses-search" placeholder="Search by course code, title, description, or department..." />
+              </div>
+              <div class="filter-group">
+                <select id="courses-filter-dept" aria-label="Filter Courses by Department">
+                  <option value="">All Departments</option>
+                </select>
+                <select id="courses-filter-level" aria-label="Filter Courses by Level">
+                  <option value="">All Levels</option>
+                  <option value="Undergraduate">Undergraduate</option>
+                  <option value="Graduate">Graduate</option>
+                  <option value="Doctorate">Doctorate</option>
+                </select>
+                <select id="courses-filter-active" aria-label="Filter Courses by Availability">
+                  <option value="">All Status</option>
+                  <option value="true">Active Only</option>
+                  <option value="false">Inactive Only</option>
+                </select>
+                <button class="btn btn-ghost btn-sm" id="courses-reset-filters" type="button">Reset</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table" id="courses-table">
+                <thead>
+                  <tr>
+                    <th class="sortable" data-sort="code">Code</th>
+                    <th class="sortable" data-sort="title">Course Title</th>
+                    <th class="sortable" data-sort="department_name">Department</th>
+                    <th class="sortable" data-sort="level">Level</th>
+                    <th class="sortable" data-sort="credits">Credits</th>
+                    <th class="sortable" data-sort="enrolled_count">Capacity</th>
+                    <th class="sortable" data-sort="is_active">Status</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="courses-tbody"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="courses-pagination"></div>
+          </article>
+        </section>
+
+        <!-- VIEW: DEPARTMENTS -->
+        <section class="view-section" id="view-departments">
+          <article class="card">
+            <div class="toolbar">
+              <div class="search-box">
+                <input type="search" id="departments-search" placeholder="Search by code, name, head of department, or building..." />
+              </div>
+              <div class="filter-group">
+                <button class="btn btn-ghost btn-sm" id="departments-reset-filters" type="button">Reset</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table" id="departments-table">
+                <thead>
+                  <tr>
+                    <th class="sortable" data-sort="code">Code</th>
+                    <th class="sortable" data-sort="name">Department Name</th>
+                    <th class="sortable" data-sort="head_of_department">Head of Department</th>
+                    <th class="sortable" data-sort="building">Building</th>
+                    <th class="sortable" data-sort="budget">Budget</th>
+                    <th class="sortable" data-sort="student_count">Students</th>
+                    <th class="sortable" data-sort="course_count">Courses</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="departments-tbody"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="departments-pagination"></div>
+          </article>
+        </section>
+
+        <!-- VIEW: ENROLLMENTS -->
+        <section class="view-section" id="view-enrollments">
+          <article class="card">
+            <div class="toolbar">
+              <div class="search-box">
+                <input type="search" id="enrollments-search" placeholder="Search by student name/ID or course code/title..." />
+              </div>
+              <div class="filter-group">
+                <select id="enrollments-filter-dept" aria-label="Filter by Department">
+                  <option value="">All Departments</option>
+                </select>
+                <select id="enrollments-filter-semester" aria-label="Filter by Semester">
+                  <option value="">All Semesters</option>
+                  <option value="Fall">Fall</option>
+                  <option value="Spring">Spring</option>
+                  <option value="Summer">Summer</option>
+                </select>
+                <input type="number" id="enrollments-filter-year" placeholder="Year" min="1990" max="2100" class="input-sm" aria-label="Filter by Academic Year" />
+                <select id="enrollments-filter-status" aria-label="Filter by Enrollment Status">
+                  <option value="">All Statuses</option>
+                  <option value="Enrolled">Enrolled</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Waitlisted">Waitlisted</option>
+                  <option value="Dropped">Dropped</option>
+                </select>
+                <button class="btn btn-ghost btn-sm" id="enrollments-reset-filters" type="button">Reset</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table" id="enrollments-table">
+                <thead>
+                  <tr>
+                    <th class="sortable" data-sort="student_number">Student ID</th>
+                    <th class="sortable" data-sort="student_name">Student</th>
+                    <th class="sortable" data-sort="course_code">Course</th>
+                    <th class="sortable" data-sort="semester">Term</th>
+                    <th class="sortable" data-sort="academic_year">Year</th>
+                    <th class="sortable" data-sort="status">Status</th>
+                    <th class="sortable" data-sort="grade">Grade</th>
+                    <th class="sortable" data-sort="enrolled_at">Enrolled Date</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="enrollments-tbody"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="enrollments-pagination"></div>
+          </article>
+        </section>
+
+        <!-- VIEW: AUDIT TRAIL -->
+        <section class="view-section" id="view-audit">
+          <article class="card">
+            <div class="toolbar">
+              <div class="search-box">
+                <input type="search" id="audit-search" placeholder="Search audit logs by summary, entity, or action..." />
+              </div>
+              <div class="filter-group">
+                <select id="audit-filter-entity" aria-label="Filter by Entity">
+                  <option value="">All Entities</option>
+                  <option value="STUDENT">Student</option>
+                  <option value="COURSE">Course</option>
+                  <option value="DEPARTMENT">Department</option>
+                  <option value="ENROLLMENT">Enrollment</option>
+                </select>
+                <select id="audit-filter-action" aria-label="Filter by Action">
+                  <option value="">All Actions</option>
+                  <option value="CREATE">Create</option>
+                  <option value="UPDATE">Update</option>
+                  <option value="DELETE">Delete</option>
+                </select>
+                <button class="btn btn-ghost btn-sm" id="audit-reset-filters" type="button">Reset</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table" id="audit-table">
+                <thead>
+                  <tr>
+                    <th class="sortable" data-sort="created_at">Timestamp</th>
+                    <th class="sortable" data-sort="entity_type">Entity</th>
+                    <th>Record ID</th>
+                    <th class="sortable" data-sort="action">Action</th>
+                    <th>Summary</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-tbody"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar" id="audit-pagination"></div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Form Modal -->
+  <div class="modal-backdrop hidden" id="form-modal" role="dialog" aria-modal="true" aria-labelledby="form-modal-title">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h2 id="form-modal-title">Create Record</h2>
+        <button class="modal-close" id="form-modal-close" type="button" aria-label="Close modal">✕</button>
+      </div>
+      <form id="entity-form" novalidate>
+        <div class="modal-body">
+          <div class="form-alert hidden" id="form-server-error" role="alert"></div>
+          <div id="entity-form-fields"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="form-modal-cancel" type="button">Cancel</button>
+          <button class="btn btn-primary" id="form-modal-submit" type="submit">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Student Profile / Detail Modal -->
+  <div class="modal-backdrop hidden" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h2 id="detail-modal-title">Student Profile</h2>
+        <button class="modal-close" id="detail-modal-close" type="button" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body" id="detail-modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="detail-modal-done" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h2 id="confirm-modal-title">Confirm Deletion</h2>
+        <button class="modal-close" id="confirm-modal-close" type="button" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-message"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="confirm-modal-cancel" type="button">Cancel</button>
+        <button class="btn btn-danger" id="confirm-modal-ok" type="button">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
